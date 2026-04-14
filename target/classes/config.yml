@@ -1,0 +1,14 @@
+max-check-distance: 12.0
+nameplate-offset: 0.35
+follow-period-ticks: 2
+messages:
+  hidden-off: "#FF3300Bạn đã tắt ẩn tên"
+  hidden-on: "#0bec17Bạn đã bật ẩn tên"
+  reveal-name: "#0bec17Tên của người chơi là #ffcc00<player>"
+  reveal-on: "#0bec17Bạn đã bật hiển thị tên thật cho admin"
+  reveal-off: "#FF3300Bạn đã tắt hiển thị tên thật cho admin"
+  reveal-usage: "#FF3300Vui lòng dùng /hide reveal true hoặc /hide reveal false"
+  no-permission: "#FF3300Bạn không có quyền để sử dụng lệnh này"
+  not-looking-player: "#FF3300Bạn phải nhìn vào một người chơi"
+  target-not-hidden: "#FF3300Người chơi này không bật ẩn tên"
+  player-only: "#FF3300Chỉ người chơi mới dùng được lệnh này"
