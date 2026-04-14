@@ -34,3 +34,8 @@ Plugin dùng **scoreboard team** để ẩn nametag mặc định, sau đó tạ
 Bản này dùng **scoreboard team** để ẩn nametag mặc định. Nếu server của bạn đang dùng plugin khác cũng quản lý team / nametag / prefix (ví dụ TAB, NametagEdit, LuckPerms prefix kiểu team-based), có thể sẽ bị xung đột vì một player chỉ có thể nằm trong một team trên cùng scoreboard.
 
 Nếu server của bạn đang có hệ thống nametag phức tạp, hướng an toàn hơn là viết bản packet/NMS hoặc dùng ProtocolLib.
+
+
+## Ghi chú Folia
+- Bản này dùng `teleportAsync(...)` cho TextDisplay vì Folia chặn `Entity#teleport(...)` trong region threading.
+- Hiệu ứng tên kiểu `&k` được giả lập bằng cách server random lại chuỗi mỗi tick, vì `TextDecoration.OBFUSCATED` trên TextDisplay có thể không tạo cảm giác chữ chạy liên tục.

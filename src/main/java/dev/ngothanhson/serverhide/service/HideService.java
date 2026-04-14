@@ -6,10 +6,10 @@ import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReference;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -24,6 +24,7 @@ import org.bukkit.util.RayTraceResult;
 public final class HideService {
 
     private static final String TEAM_NAME = "serverhide_hidden";
+    private static final char[] OBFUSCATION_POOL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789".toCharArray();
     private static final String OBFUSCATED_DISPLAY_TAG = "serverhide_display_obfuscated";
     private static final String REVEAL_DISPLAY_TAG = "serverhide_display_reveal";
 
@@ -169,8 +170,17 @@ public final class HideService {
     }
 
     private Component buildObfuscatedComponent(Player player) {
-        return Component.text(player.getName(), NamedTextColor.WHITE)
-                .decorate(TextDecoration.OBFUSCATED);
+        return Component.text(nextObfuscatedText(player.getName().length()), NamedTextColor.WHITE);
+    }
+
+    private String nextObfuscatedText(int length) {
+        int safeLength = Math.max(1, length);
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        StringBuilder builder = new StringBuilder(safeLength);
+        for (int i = 0; i < safeLength; i++) {
+            builder.append(OBFUSCATION_POOL[random.nextInt(OBFUSCATION_POOL.length)]);
+        }
+        return builder.toString();
     }
 
     private Component buildRevealComponent(Player player) {
@@ -199,8 +209,8 @@ public final class HideService {
                 return;
             }
 
-            updateDisplay(player, obfuscatedDisplay, buildObfuscatedComponent(player));
-            updateDisplay(player, revealDisplay, buildRevealComponent(player));
+            updateDisplay(player, session, obfuscatedDisplay, buildObfuscatedComponent(player));
+            updateDisplay(player, session, revealDisplay, buildRevealComponent(player));
 
             if (!java.util.Objects.equals(oldObfuscatedId, session.getObfuscatedDisplayId())
                     || !java.util.Objects.equals(oldRevealId, session.getRevealDisplayId())) {
@@ -276,9 +286,9 @@ public final class HideService {
         return display;
     }
 
-    private void updateDisplay(Player player, TextDisplay display, Component text) {
+    private void updateDisplay(Player player, HiddenSession session, TextDisplay display, Component text) {
         display.text(text);
-        display.teleport(getDisplayLocation(player));
+        display.teleportAsync(getDisplayLocation(player));
     }
 
     private Location getDisplayLocation(Player player) {
@@ -359,47 +369,51 @@ public final class HideService {
 
     private void ensureTeam() {
         scheduleGlobal(() -> {
-            Scoreboard scoreboard = Bukkit.getScoreboardManager().getMainScoreboard();
-            Team team = scoreboard.getTeam(TEAM_NAME);
+            Team team = getMainTeam();
             if (team == null) {
-                team = scoreboard.registerNewTeam(TEAM_NAME);
+                dispatchConsoleCommand("team add " + TEAM_NAME);
             }
-            team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.NEVER);
+            dispatchConsoleCommand("team modify " + TEAM_NAME + " nametagVisibility never");
         });
     }
 
     private void addToHiddenTeam(String entry) {
-        Scoreboard scoreboard = Bukkit.getScoreboardManager().getMainScoreboard();
-        Team team = scoreboard.getTeam(TEAM_NAME);
+        Team team = getMainTeam();
         if (team == null) {
-            team = scoreboard.registerNewTeam(TEAM_NAME);
-            team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.NEVER);
+            dispatchConsoleCommand("team add " + TEAM_NAME);
+            dispatchConsoleCommand("team modify " + TEAM_NAME + " nametagVisibility never");
+            team = getMainTeam();
         }
 
-        if (!team.hasEntry(entry)) {
-            team.addEntry(entry);
+        if (team == null || !team.hasEntry(entry)) {
+            dispatchConsoleCommand("team join " + TEAM_NAME + " " + entry);
         }
     }
 
     private void removeFromHiddenTeam(String entry) {
-        Scoreboard scoreboard = Bukkit.getScoreboardManager().getMainScoreboard();
-        Team team = scoreboard.getTeam(TEAM_NAME);
+        Team team = getMainTeam();
         if (team != null && team.hasEntry(entry)) {
-            team.removeEntry(entry);
+            dispatchConsoleCommand("team leave " + entry);
         }
     }
 
     private void clearHiddenTeamEntries() {
         scheduleGlobal(() -> {
-            Scoreboard scoreboard = Bukkit.getScoreboardManager().getMainScoreboard();
-            Team team = scoreboard.getTeam(TEAM_NAME);
-            if (team == null) {
+            Team team = getMainTeam();
+            if (team == null || team.getEntries().isEmpty()) {
                 return;
             }
-            for (String entry : team.getEntries()) {
-                team.removeEntry(entry);
-            }
+            dispatchConsoleCommand("team empty " + TEAM_NAME);
         });
+    }
+
+    private Team getMainTeam() {
+        Scoreboard scoreboard = Bukkit.getScoreboardManager() == null ? null : Bukkit.getScoreboardManager().getMainScoreboard();
+        return scoreboard == null ? null : scoreboard.getTeam(TEAM_NAME);
+    }
+
+    private void dispatchConsoleCommand(String command) {
+        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
     }
 
     private void cleanupAllDisplays() {

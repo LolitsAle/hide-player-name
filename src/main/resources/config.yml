@@ -1,6 +1,6 @@
 max-check-distance: 12.0
 nameplate-offset: 0.35
-follow-period-ticks: 2
+follow-period-ticks: 1
 messages:
   hidden-off: "#FF3300Bạn đã tắt ẩn tên"
   hidden-on: "#0bec17Bạn đã bật ẩn tên"
